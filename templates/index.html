@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Manager</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main class="container">
+        <section class="card">
+            <header class="card-header">
+                <div>
+                    <h1>Task Manager</h1>
+                    <p class="subtitle">
+                        {{ counts.active }} remaining · {{ counts.completed }} completed
+                    </p>
+                </div>
+            </header>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <ul class="flash-list" role="alert">
+                        {% for category, message in messages %}
+                            <li class="flash flash-{{ category }}">{{ message }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            {% endwith %}
+
+            <form class="add-form" action="{{ url_for('add_task') }}" method="post">
+                <input type="hidden" name="filter" value="{{ active_filter }}">
+                <input
+                    type="text"
+                    name="title"
+                    placeholder="What needs to be done?"
+                    maxlength="200"
+                    autocomplete="off"
+                    autofocus
+                    required
+                >
+                <button type="submit" class="btn-primary">Add</button>
+            </form>
+
+            <nav class="filters" aria-label="Task filters">
+                <a href="{{ url_for('index', filter='all') }}" class="filter-link {% if active_filter == 'all' %}active{% endif %}">
+                    All ({{ counts.total }})
+                </a>
+                <a href="{{ url_for('index', filter='active') }}" class="filter-link {% if active_filter == 'active' %}active{% endif %}">
+                    Active ({{ counts.active }})
+                </a>
+                <a href="{{ url_for('index', filter='completed') }}" class="filter-link {% if active_filter == 'completed' %}active{% endif %}">
+                    Completed ({{ counts.completed }})
+                </a>
+            </nav>
+
+            {% if tasks %}
+                <ul class="task-list">
+                    {% for task in tasks %}
+                        <li class="task-item {% if task.completed %}is-completed{% endif %}">
+                            <form action="{{ url_for('toggle_task', task_id=task.id) }}" method="post" class="inline-form">
+                                <input type="hidden" name="filter" value="{{ active_filter }}">
+                                <button
+                                    type="submit"
+                                    class="toggle-btn"
+                                    aria-label="Toggle {{ task.title }}"
+                                    title="{% if task.completed %}Mark as active{% else %}Mark as completed{% endif %}"
+                                >
+                                    {% if task.completed %}✓{% endif %}
+                                </button>
+                            </form>
+
+                            <span class="task-title">{{ task.title }}</span>
+
+                            <form action="{{ url_for('delete_task', task_id=task.id) }}" method="post" class="inline-form">
+                                <input type="hidden" name="filter" value="{{ active_filter }}">
+                                <button type="submit" class="delete-btn" aria-label="Delete {{ task.title }}" title="Delete task">
+                                    ✕
+                                </button>
+                            </form>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="empty-state">
+                    {% if active_filter == 'active' %}
+                        No active tasks. Nice work!
+                    {% elif active_filter == 'completed' %}
+                        No completed tasks yet.
+                    {% else %}
+                        No tasks yet. Add one above to get started.
+                    {% endif %}
+                </p>
+            {% endif %}
+
+            {% if counts.completed > 0 %}
+                <footer class="card-footer">
+                    <form action="{{ url_for('clear_completed') }}" method="post">
+                        <input type="hidden" name="filter" value="{{ active_filter }}">
+                        <button type="submit" class="btn-ghost">Clear completed ({{ counts.completed }})</button>
+                    </form>
+                </footer>
+            {% endif %}
+        </section>
+    </main>
+</body>
+</html>
